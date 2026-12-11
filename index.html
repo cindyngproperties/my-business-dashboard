@@ -324,12 +324,12 @@ function xhsPosts(rows) {
   if (hi < 0) return null;
   const head = rows[hi].map(x => String(x).trim()), ix = n => head.indexOf(n);
   const rate = v => { const s = String(v ?? "").trim(); if (!s) return null; const n = num(s.replace("%", "")); return s.includes("%") ? n / 100 : n; };
-  return { user: "小红书", posts: rows.slice(hi + 1).filter(r => r[ix("笔记标题")]).map(r => {
+  return { user: "小红书", posts: rows.slice(hi + 1).filter(r => r[ix("笔记标题")] || r[ix("首次发布时间")]).map(r => {
     const g = n => ix(n) < 0 ? "" : r[ix(n)];
     const m = String(g("首次发布时间")).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})/);
     const pad = x => String(x).padStart(2, "0");
     const date = m ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : "", time = m ? `${pad(m[4])}:${pad(m[5])}` : "";
-    const title = String(g("笔记标题")).trim();
+    const title = String(g("笔记标题")).trim() || "(no title)";
     return finish({
       platform: "xhs", id: `xhs:${date} ${time} ${title}`, caption: title, title, date, time, link: "",
       rawType: String(g("体裁")), isVideo: String(g("体裁")).includes("视频"), duration: 0,
