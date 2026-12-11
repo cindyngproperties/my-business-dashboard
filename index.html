@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'">
-<title>Cindy Ng · IG Content Dashboard</title>
+<title>Cindy Ng · Social Content Dashboard</title>
 <style>
   :root {
     --canvas: #f7f3ec;
@@ -15,8 +15,8 @@
     --line: #e6e0d4;
     --grid: #eeeae2;
     --gold: #b8955a;               /* decoration only, never text */
-    --series-reel: #257de0;        /* categorical slot 1 */
-    --series-carousel: #f47230;    /* categorical slot 2 */
+    --series-video: #257de0;       /* categorical slot 1 */
+    --series-other: #f47230;       /* categorical slot 2 */
     --seq: #257de0;
     --good: #0aac23;
     --warning: #fbb315;
@@ -25,20 +25,27 @@
     --sans: "Segoe UI", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--canvas); color: var(--text-primary); font: 14px/1.45 var(--sans); }
   .wrap { max-width: 1240px; margin: 0 auto; padding: 24px 20px 60px; }
-  header.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; border-bottom: 2px solid var(--gold); padding-bottom: 14px; margin-bottom: 20px; }
+  header.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; justify-content: space-between; border-bottom: 2px solid var(--gold); padding-bottom: 14px; margin-bottom: 14px; }
   h1 { font: 600 26px/1.2 var(--serif); color: var(--ink); margin: 0; }
   h2 { font: 600 18px/1.3 var(--serif); color: var(--ink); margin: 0 0 4px; }
   .sub { color: var(--text-secondary); font-size: 13px; }
   .btn { font: 600 13px var(--sans); border: 1px solid var(--ink); background: var(--ink); color: #fff; border-radius: 999px; padding: 8px 16px; cursor: pointer; }
   .btn.ghost { background: transparent; color: var(--ink); }
-  .btn:focus-visible, select:focus-visible, input:focus-visible, .chip:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .btn:focus-visible, select:focus-visible, input:focus-visible, .chip:focus-visible, .ptab:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .ptabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .ptab { font: 700 14px var(--sans); border: 1px solid var(--line); background: var(--surface-1); color: var(--ink); border-radius: 10px; padding: 8px 16px; cursor: pointer; }
+  .ptab[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .ptab .cnt { font-weight: 600; opacity: .75; margin-left: 4px; }
   .card { background: var(--surface-1); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
   .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
   .kpi .label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-secondary); }
   .kpi .big { font: 600 28px/1.15 var(--serif); color: var(--ink); margin: 6px 0 2px; }
   .kpi .note { font-size: 12px; color: var(--text-secondary); }
+  .meter { height: 6px; border-radius: 3px; background: var(--grid); margin: 8px 0 6px; overflow: hidden; }
+  .meter span { display: block; height: 100%; background: var(--ink); border-radius: 3px; }
   .battle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
   .battle div { border-radius: 10px; padding: 8px 10px; background: #f6f8fc; border: 1px solid var(--line); }
   .battle div.win { border: 2px solid var(--ink); }
@@ -49,7 +56,6 @@
   .next .n { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--text-secondary); }
   .next b { display: block; color: var(--ink); margin: 3px 0 4px; font-size: 14.5px; }
   .next p { margin: 0; font-size: 12.5px; color: var(--text-secondary); }
-  @media (max-width: 900px) { .next { grid-template-columns: 1fr; } }
   .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: 0; }
   .grid2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; margin-bottom: 16px; }
   .insights ul { margin: 8px 0 0; padding-left: 18px; }
@@ -71,13 +77,14 @@
   .post { border-left: 4px solid var(--line); margin-bottom: 12px; }
   .post.s-win { border-left-color: var(--good); }
   .post.s-hook { border-left-color: var(--critical); }
-  .post.s-pay { border-left-color: var(--warning); }
+  .post.s-mid, .post.s-pay { border-left-color: var(--warning); }
   .post-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
   .post-title { font-weight: 700; color: var(--ink); font-size: 15px; }
   .post-title a { color: inherit; text-decoration: none; }
   .post-title a:hover { text-decoration: underline; }
   .meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 4px; font-size: 12px; color: var(--text-secondary); }
   .tag { border-radius: 6px; padding: 2px 7px; font-size: 11px; font-weight: 700; background: #eef3fb; color: var(--ink); }
+  .tag.plat { background: var(--ink); color: #fff; }
   .views-pill { background: var(--ink); color: #fff; border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: 13px; white-space: nowrap; }
   .status { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 700; }
   .icon { width: 14px; height: 14px; flex: none; }
@@ -88,15 +95,17 @@
   .box .d { font-size: 12px; color: var(--text-secondary); }
   .box label { font-size: 12px; color: var(--text-secondary); display: inline-flex; gap: 4px; align-items: center; margin-right: 8px; }
   .box input { width: 64px; }
-  .empty { text-align: center; padding: 60px 20px; }
+  .empty { text-align: center; padding: 48px 20px; }
   .empty h2 { font-size: 22px; }
-  .drop { border: 2px dashed var(--gold); border-radius: 16px; padding: 40px 20px; margin-top: 16px; background: #fffdf9; }
+  .empty ol { text-align: left; display: inline-block; margin: 8px 0 0; color: var(--text-secondary); }
+  .drop { border: 2px dashed var(--gold); border-radius: 16px; padding: 32px 20px; margin-top: 16px; background: #fffdf9; }
   .drop.over { background: #f3ecdf; }
   .sr { position: absolute; left: -9999px; }
   details summary { cursor: pointer; color: var(--ink); font-weight: 600; margin-top: 8px; }
   @media (max-width: 900px) {
     .kpis { grid-template-columns: 1fr 1fr; }
     .grid2 { grid-template-columns: 1fr; }
+    .next { grid-template-columns: 1fr; }
   }
   @media (max-width: 560px) {
     .kpis { grid-template-columns: 1fr; }
@@ -110,45 +119,39 @@
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>IG Content Dashboard</h1>
-      <div class="sub" id="subline">@cindyng_realestate · reads your Meta Business Suite export on this computer only</div>
+      <h1>Social Content Dashboard</h1>
+      <div class="sub" id="subline">Instagram + 小红书 · reads your own export files on this computer only</div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <label class="btn" for="file">Load IG export (.csv)</label>
-      <input id="file" class="sr" type="file" accept=".csv,text/csv">
-      <button class="btn ghost" id="forget" hidden>Forget file</button>
+      <label class="btn" for="file">Load export file</label>
+      <input id="file" class="sr" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple>
+      <button class="btn ghost" id="forget" hidden>Forget files</button>
     </div>
   </header>
 
-  <section id="empty" class="empty card">
-    <h2>Load your Instagram export to start</h2>
-    <p class="sub">Meta Business Suite → Insights → Content → <b>Export data</b> → Instagram → your account → Post → Generate → Download.</p>
-    <div class="drop" id="drop">Drop the CSV file here, or use <b>Load IG export</b> above.<br><span class="sub">The file stays in this browser. Nothing is uploaded.</span></div>
+  <nav class="ptabs" id="ptabs" role="tablist" aria-label="Platform"></nav>
+
+  <section id="empty" class="empty card" hidden>
+    <h2 id="emptyTitle">Load an export file to start</h2>
+    <div id="emptyHow"></div>
+    <div class="drop" id="drop">Drop the file here, or use <b>Load export file</b> above. Instagram (.csv) and 小红书 (.xlsx) both work.<br><span class="sub">Files stay in this browser. Nothing is uploaded.</span></div>
   </section>
 
   <main id="app" hidden>
     <section class="kpis" id="kpis"></section>
+    <div class="help" id="help"></div>
 
-    <div class="help">
-      <b>How to read the lights (each post compared with your own typical post):</b>
-      <span class="status"><svg class="icon"><use href="#i-good"/></svg>Winner</span> 1.5× your median views or more ·
-      <span class="status"><svg class="icon"><use href="#i-crit"/></svg>Fix opening</span> skip rate over 65% (or, with no skip rate typed in, a reel well under your median views) ·
-      <span class="status"><svg class="icon"><use href="#i-warn"/></svg>Fix middle</span> people watched less than 35% of the reel ·
-      <span class="status"><svg class="icon"><use href="#i-warn"/></svg>Fix payoff</span> got views, but few shares + saves for its reach.
-      <br><b>Hook and middle numbers:</b> in the Instagram app open the reel → <i>View insights</i> → copy <i>Skip rate</i> and <i>Average watch time</i>, and the second where the retention graph falls most. Use the <b>Reels to fill in</b> filter below.
-    </div>
-
-    <section class="card" style="margin-bottom:16px">
+    <section class="card" style="margin-bottom:16px" id="nextCard">
       <h2>Make next</h2>
-      <div class="sub">Picked from your own posts each time the file loads. Ideas, not promises: check them against your plan.</div>
+      <div class="sub">Picked from your own posts each time a file loads. Ideas, not promises: check them against your plan.</div>
       <div class="next" id="next"></div>
     </section>
 
-    <section class="grid2">
+    <section class="grid2" id="chartsRow">
       <div class="card">
         <h2>Views per post</h2>
-        <div class="sub">In publish order. Dashed line = your median post.</div>
-        <div class="legend"><span><span class="swatch" style="background:var(--series-reel)"></span>Reel</span><span><span class="swatch" style="background:var(--series-carousel)"></span>Carousel</span></div>
+        <div class="sub">In publish order. Dashed line = your median post on this platform.</div>
+        <div class="legend" id="legend"></div>
         <div id="timeline"></div>
       </div>
       <div class="card insights">
@@ -159,10 +162,10 @@
     </section>
 
     <section class="card" style="margin-bottom:16px">
-      <h2>Which topics work</h2>
-      <div class="sub">Topic is guessed from the caption; change it on any post below and this updates. Median, so one viral post doesn't hide the pattern.</div>
-      <div id="topicChart" style="margin-top:8px"></div>
-      <details><summary>Show as table</summary><div id="topicTable"></div></details>
+      <h2 id="topicTitle">Which topics work</h2>
+      <div class="sub" id="topicSub">Topic is guessed from the caption or title; change it on any post below and this updates. Median, so one viral post doesn't hide the pattern.</div>
+      <div id="topicChart" style="margin-top:8px;overflow-x:auto"></div>
+      <details id="topicDetails"><summary>Show as table</summary><div id="topicTable"></div></details>
     </section>
 
     <section>
@@ -190,6 +193,14 @@ const store = {
   del(k) { try { localStorage.removeItem(KEY + "." + k); } catch {} }
 };
 
+/* ---------- platforms ---------- */
+const PLAT = {
+  ig: { name: "Instagram", short: "IG", video: "Reel", other: "Carousel", unit: "reach", hook: "Fix opening",
+        how: ["Meta Business Suite → Insights → Content → Export data", "Instagram → your account → Post → pick dates → Generate", "Download export (a .csv file) and load it here"] },
+  xhs: { name: "小红书", short: "小红书", video: "视频 Video", other: "图文 Image", unit: "views", hook: "Fix cover",
+        how: ["Rednote creator centre (creator.xiaohongshu.com) → 数据看板 → 内容分析", "Set 50 条/页 so every note is on one page (the export only takes the page you see)", "Press 导出数据 (a .xlsx file) and load it here"] }
+};
+
 /* ---------- CSV (quoted, multi-line) ---------- */
 function parseCSV(text) {
   text = text.replace(/^﻿/, "");
@@ -207,24 +218,71 @@ function parseCSV(text) {
     } else f += c;
   }
   if (f !== "" || row.length) { row.push(f); rows.push(row); }
-  const head = rows.shift().map(h => h.trim());
-  return rows.filter(r => r.length > 1).map(r => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ""])));
+  return rows;
+}
+
+/* ---------- XLSX (zip + XML, read in the browser, no libraries) ---------- */
+async function readXlsx(buf) {
+  const u8 = new Uint8Array(buf), dv = new DataView(buf), dec = new TextDecoder();
+  let e = u8.length - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error("Not an .xlsx file");
+  const count = dv.getUint16(e + 10, true); let off = dv.getUint32(e + 16, true);
+  const files = {};
+  for (let i = 0; i < count; i++) {
+    const method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true);
+    const nl = dv.getUint16(off + 28, true), xl = dv.getUint16(off + 30, true), cl = dv.getUint16(off + 32, true), lho = dv.getUint32(off + 42, true);
+    files[dec.decode(u8.subarray(off + 46, off + 46 + nl))] = { method, csize, lho };
+    off += 46 + nl + xl + cl;
+  }
+  async function text(name) {
+    const f = files[name]; if (!f) return null;
+    const start = f.lho + 30 + dv.getUint16(f.lho + 26, true) + dv.getUint16(f.lho + 28, true);
+    const data = u8.subarray(start, start + f.csize);
+    if (f.method === 0) return dec.decode(data);
+    const out = await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();
+    return dec.decode(out);
+  }
+  const xml = s => new DOMParser().parseFromString(s, "application/xml");
+  const all = (doc, tag) => [...doc.getElementsByTagNameNS("*", tag)];
+  const shared = [];
+  const ss = await text("xl/sharedStrings.xml");
+  if (ss) for (const si of all(xml(ss), "si")) shared.push(all(si, "t").map(t => t.textContent).join(""));
+  const sheetName = Object.keys(files).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort()[0];
+  if (!sheetName) throw new Error("No sheet in the file");
+  const rows = [];
+  for (const r of all(xml(await text(sheetName)), "row")) {
+    const row = [];
+    for (const c of all(r, "c")) {
+      const ref = c.getAttribute("r") || "";
+      const letters = (ref.match(/^[A-Z]+/) || [""])[0];
+      const col = letters ? [...letters].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1 : row.length;
+      const t = c.getAttribute("t"), v = all(c, "v")[0];
+      let val = "";
+      if (t === "s") val = shared[Number(v && v.textContent)] ?? "";
+      else if (t === "inlineStr") val = all(c, "t").map(x => x.textContent).join("");
+      else val = v ? v.textContent : "";
+      row[col] = val;
+    }
+    rows.push(Array.from(row, x => x ?? ""));
+  }
+  return rows;
 }
 
 /* ---------- topic guess (editable per post) ---------- */
 const TOPICS = ["Listing / home tour", "Local life", "Buyer guide", "Owner / seller", "My story", "Other"];
 const RULES = [
-  ["Owner / seller", /\bowners?\b|seller|signed the spa|exclusive|handover/i],
-  ["My story", /years ago|introvert|my job|my boss|exhausting|hard, but lucky|become a parent|secret power|negotiate|award|biggest advantages/i],
-  ["Buyer guide", /honest take|before you start|think through|need a car|despite the traffic|actually buying|spacious home|seems perfect|大户型|塞车/i],
-  ["Listing / home tour", /rm\s?[\d,.]+|sq ?ft|\bsf\b|bedroom|pre-launch|home crush|lobby|for rent|for sale|sold:/i],
-  ["Local life", /cafe|coffee|grocer|pastr|squishy|halloween|christmas|new road|midtown|sidewalks|cold storage|food merchant/i]
+  ["Owner / seller", /\bowners?\b|seller|signed the spa|exclusive|handover|业主|卖房|签约|放租|出租/i],
+  ["My story", /years ago|introvert|my job|my boss|exhausting|hard, but lucky|become a parent|secret power|negotiate|award|biggest advantages|10年|十年|隐藏技能|找对人|我从不/i],
+  ["Buyer guide", /honest take|before you start|think through|need a car|despite the traffic|actually buying|spacious home|seems perfect|大户型|塞车|先想清楚|适合你吗|谁在买/i],
+  ["Listing / home tour", /rm\s?[\d,.]+|sq ?ft|\bsf\b|bedroom|pre-launch|home crush|lobby|for rent|for sale|sold:|\d房|房源|mk ?28|呎/i],
+  ["Local life", /cafe|coffee|grocer|pastr|squishy|halloween|christmas|new road|midtown|sidewalks|cold storage|food merchant|圣诞|咖啡|超市|热闹|妈妈的|周末|美食/i]
 ];
 const guessTopic = cap => (RULES.find(([, re]) => re.test(cap)) || ["Other"])[0];
 const STYLES = ["Not set", "Talking head", "B-roll + text", "Voiceover", "Slideshow", "Other"];
 
 /* ---------- maths ---------- */
-const num = v => { const n = Number(String(v).replace(/,/g, "")); return Number.isFinite(n) ? n : 0; };
+const num = v => { const n = Number(String(v ?? "").replace(/[,秒s\s]/g, "")); return Number.isFinite(n) ? n : 0; };
 const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const sum = a => a.reduce((x, y) => x + y, 0);
 const fmt = n => Math.round(n).toLocaleString("en-US");
@@ -232,61 +290,110 @@ const fmt1 = n => (Math.round(n * 10) / 10).toLocaleString("en-US");
 const pct = n => (Math.round(n * 1000) / 10) + "%";
 const per1k = (a, b) => b ? a / b * 1000 : 0;
 
-function toPost(r) {
-  const [md, hm] = (r["Publish time"] || "").split(" ");
-  const [mm, dd, yy] = (md || "").split("/");
-  const caption = (r.Description || "").trim();
-  const type = /carousel/i.test(r["Post type"]) ? "Carousel" : /reel/i.test(r["Post type"]) ? "Reel" : (r["Post type"] || "Post").replace(/^IG\s*/i, "");
-  const p = {
-    id: r["Post ID"], caption, title: (caption.split(/\n/).find(l => l.trim()) || "(no caption)").trim(),
-    date: yy ? `${yy}-${mm}-${dd}` : "", time: hm || "", link: r.Permalink, type,
-    duration: num(r["Duration (sec)"]), views: num(r.Views), reach: num(r.Reach), likes: num(r.Likes),
-    shares: num(r.Shares), follows: num(r.Follows), comments: num(r.Comments), saves: num(r.Saves)
-  };
+function finish(p) {
   p.ss = p.shares + p.saves;
-  p.ssRate = per1k(p.ss, p.reach);
-  p.followRate = per1k(p.follows, p.reach);
+  p.den = p.platform === "ig" ? p.reach : p.views;
+  p.ssRate = per1k(p.ss, p.den);
+  p.followRate = per1k(p.follows, p.den);
+  p.typeLabel = p.isVideo ? PLAT[p.platform].video : p.platform === "ig" && p.rawType && !/carousel/i.test(p.rawType) ? p.rawType : PLAT[p.platform].other;
   return p;
 }
 
-/* ---------- state ---------- */
-let posts = [], base = {}, filter = "all", sortBy = "views";
-const tags = store.get("tags", {});
-const manual = store.get("manual", {});
-const styles = store.get("styles", {});
-const topicOf = p => tags[p.id] || guessTopic(p.caption);
-const styleOf = p => p.type === "Reel" ? (STYLES.includes(styles[p.id]) ? styles[p.id] : "Not set") : null;
-const mval = (p, f) => { const v = (manual[p.id] || {})[f]; if (v === "" || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
-const skipOf = p => mval(p, "skip");
-const needsData = p => p.type === "Reel" && (skipOf(p) == null || mval(p, "watch") == null || styleOf(p) === "Not set");
-const mmss = sec => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
-function styleStats() {
-  const g = {};
-  for (const p of posts) { const st = styleOf(p); if (st && st !== "Not set") (g[st] ||= []).push(p); }
-  return Object.entries(g).map(([style, ps]) => {
-    const sk = ps.map(skipOf).filter(v => v != null);
-    return { style, n: ps.length, med: median(ps.map(p => p.views)), hold: sk.length ? 100 - sum(sk) / sk.length : null, holdN: sk.length };
-  }).sort((a, b) => b.med - a.med);
+function igPosts(text) {
+  const rows = parseCSV(text), head = rows.shift().map(h => h.trim());
+  const ix = n => head.indexOf(n);
+  if (ix("Post ID") < 0 || ix("Views") < 0) return null;
+  const user = rows.find(r => r[ix("Account username")])?.[ix("Account username")] || "instagram";
+  return { user, posts: rows.filter(r => r.length > 1 && r[ix("Post ID")]).map(r => {
+    const g = n => r[ix(n)] ?? "";
+    const [md, hm] = g("Publish time").split(" ");
+    const [mm, dd, yy] = (md || "").split("/");
+    const caption = g("Description").trim(), rawType = g("Post type").replace(/^IG\s*/i, "");
+    return finish({
+      platform: "ig", id: g("Post ID"), caption, title: (caption.split(/\n/).find(l => l.trim()) || "(no caption)").trim(),
+      date: yy ? `${yy}-${mm}-${dd}` : "", time: hm || "", link: g("Permalink"), rawType, isVideo: /reel/i.test(rawType),
+      duration: num(g("Duration (sec)")), views: num(g("Views")), reach: num(g("Reach")), likes: num(g("Likes")),
+      shares: num(g("Shares")), follows: num(g("Follows")), comments: num(g("Comments")), saves: num(g("Saves")),
+      impressions: null, ctr: null, avgWatch: null
+    });
+  }) };
 }
 
+function xhsPosts(rows) {
+  const hi = rows.findIndex(r => r.includes("笔记标题"));
+  if (hi < 0) return null;
+  const head = rows[hi].map(x => String(x).trim()), ix = n => head.indexOf(n);
+  const rate = v => { const s = String(v ?? "").trim(); if (!s) return null; const n = num(s.replace("%", "")); return s.includes("%") ? n / 100 : n; };
+  return { user: "小红书", posts: rows.slice(hi + 1).filter(r => r[ix("笔记标题")]).map(r => {
+    const g = n => ix(n) < 0 ? "" : r[ix(n)];
+    const m = String(g("首次发布时间")).match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})\D+(\d{1,2})/);
+    const pad = x => String(x).padStart(2, "0");
+    const date = m ? `${m[1]}-${pad(m[2])}-${pad(m[3])}` : "", time = m ? `${pad(m[4])}:${pad(m[5])}` : "";
+    const title = String(g("笔记标题")).trim();
+    return finish({
+      platform: "xhs", id: `xhs:${date} ${time} ${title}`, caption: title, title, date, time, link: "",
+      rawType: String(g("体裁")), isVideo: String(g("体裁")).includes("视频"), duration: 0,
+      views: num(g("观看量")), reach: 0, impressions: num(g("曝光")), ctr: rate(g("封面点击率")),
+      likes: num(g("点赞")), comments: num(g("评论")), saves: num(g("收藏")), follows: num(g("涨粉")), shares: num(g("分享")),
+      avgWatch: g("人均观看时长") === "" ? null : num(g("人均观看时长"))
+    });
+  }) };
+}
+
+/* ---------- state ---------- */
+let data = { ig: null, xhs: null }, posts = [], plat = store.get("plat", "ig"), filter = "all", sortBy = "views";
+const base = {};
+const tags = store.get("tags", {}), manual = store.get("manual", {}), styles = store.get("styles", {});
+const topicOf = p => tags[p.id] || guessTopic(p.caption);
+const styleOf = p => p.isVideo ? (STYLES.includes(styles[p.id]) ? styles[p.id] : "Not set") : null;
+const mval = (p, f) => { const v = (manual[p.id] || {})[f]; if (v === "" || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+const skipOf = p => p.platform === "ig" ? mval(p, "skip") : null;
+const watchOf = p => p.platform === "ig" ? mval(p, "watch") : p.avgWatch;
+const lengthOf = p => p.platform === "ig" ? p.duration : mval(p, "len");
+const needsData = p => p.isVideo && (styleOf(p) === "Not set" || (p.platform === "ig" ? skipOf(p) == null || watchOf(p) == null : lengthOf(p) == null));
+const mmss = sec => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, "0")}`;
+const vis = () => plat === "all" ? posts : posts.filter(p => p.platform === plat);
+const unit = p => PLAT[p.platform].unit;
+
 function computeBase() {
-  base.medViews = median(posts.map(p => p.views));
-  base.medSS = median(posts.map(p => p.ssRate));
-  base.medFollow = median(posts.map(p => p.followRate));
+  for (const k of Object.keys(PLAT)) {
+    const ps = posts.filter(p => p.platform === k);
+    base[k] = { medViews: median(ps.map(p => p.views)), medSS: median(ps.map(p => p.ssRate)), medFollow: median(ps.map(p => p.followRate)),
+      medCtr: median(ps.map(p => p.ctr).filter(v => v != null)) };
+  }
 }
 function statusOf(p) {
-  const skip = skipOf(p), watch = mval(p, "watch");
-  if (p.views >= 1.5 * base.medViews) return "win";
-  if (p.type === "Reel") {
-    if (skip != null ? skip > 65 : p.views < 0.75 * base.medViews) return "hook";
-    if (watch != null && p.duration && watch / p.duration < 0.35) return "mid";
-  }
-  if (p.views >= base.medViews * 0.75 && p.ssRate < base.medSS) return "pay";
+  const B = base[p.platform];
+  if (p.views >= 1.5 * B.medViews) return "win";
+  if (p.platform === "ig" && p.isVideo) { const sk = skipOf(p); if (sk != null ? sk > 65 : p.views < 0.75 * B.medViews) return "hook"; }
+  if (p.platform === "xhs" && p.ctr != null && B.medCtr && p.ctr < 0.75 * B.medCtr) return "hook";
+  const w = watchOf(p), len = lengthOf(p);
+  if (p.isVideo && w != null && len && w / len < 0.35) return "mid";
+  if (p.views >= B.medViews * 0.75 && p.ssRate < B.medSS) return "pay";
   return "ok";
 }
-const STATUS = {
-  win: ["Winner", "i-good"], hook: ["Fix opening", "i-crit"], mid: ["Fix middle", "i-warn"], pay: ["Fix payoff", "i-warn"], ok: ["Steady", "i-none"]
-};
+const STATUS_ICON = { win: "i-good", hook: "i-crit", mid: "i-warn", pay: "i-warn", ok: "i-none" };
+const statusLabel = (st, platform) => ({ win: "Winner", hook: platform === "all" ? "Fix opening / cover" : PLAT[platform].hook, mid: "Fix middle", pay: "Fix payoff", ok: "Steady" })[st];
+
+function styleStats(list = vis()) {
+  const g = {};
+  for (const p of list) { const st = styleOf(p); if (st && st !== "Not set") (g[st] ||= []).push(p); }
+  return Object.entries(g).map(([style, ps]) => {
+    const sk = ps.map(skipOf).filter(v => v != null);
+    return { style, n: ps.length, med: median(ps.map(p => p.views)), hold: sk.length ? 100 - sum(sk) / sk.length : null };
+  }).sort((a, b) => b.med - a.med);
+}
+function topicStats(list = vis()) {
+  const groups = {};
+  for (const p of list) (groups[topicOf(p)] ||= []).push(p);
+  return Object.entries(groups).map(([t, ps]) => ({
+    topic: t, n: ps.length, med: median(ps.map(p => p.views)),
+    ss: per1k(sum(ps.map(p => p.ss)), sum(ps.map(p => p.den))),
+    fol: per1k(sum(ps.map(p => p.follows)), sum(ps.map(p => p.den))),
+    ctr: ps.some(p => p.ctr != null) ? median(ps.map(p => p.ctr).filter(v => v != null)) : null,
+    wins: ps.filter(p => statusOf(p) === "win").length
+  })).sort((a, b) => b.med - a.med);
+}
 
 /* ---------- DOM helpers (textContent only) ---------- */
 function h(tag, attrs = {}, ...kids) {
@@ -306,275 +413,370 @@ function s(tag, attrs = {}, text) {
   return e;
 }
 function icon(id) { const svg = s("svg", { class: "icon", "aria-hidden": "true" }); svg.append(s("use", { href: "#" + id })); return svg; }
-function statusEl(st) { const [label, id] = STATUS[st]; return h("span", { class: "status" }, icon(id), label); }
+function statusEl(st, platform) { return h("span", { class: "status" }, icon(STATUS_ICON[st]), statusLabel(st, platform)); }
+const $ = id => document.getElementById(id);
 
 /* ---------- tooltip ---------- */
-const tip = document.getElementById("tip");
+const tip = $("tip");
 function showTip(ev, lines) {
   tip.replaceChildren(...lines.map((l, i) => h("div", i === 0 ? { style: "font-weight:700;margin-bottom:3px" } : {}, l)));
   tip.style.display = "block";
-  const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8);
-  tip.style.left = x + "px"; tip.style.top = y + "px";
+  tip.style.left = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8) + "px";
+  tip.style.top = Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8) + "px";
 }
 const hideTip = () => { tip.style.display = "none"; };
 
 /* ---------- render ---------- */
 function render() {
-  document.getElementById("empty").hidden = !!posts.length;
-  document.getElementById("app").hidden = !posts.length;
-  document.getElementById("forget").hidden = !posts.length;
-  if (!posts.length) return;
+  posts = [...(data.ig?.posts || []), ...(data.xhs?.posts || [])];
   computeBase();
-  const dates = posts.map(p => p.date).filter(Boolean).sort();
-  document.getElementById("subline").textContent =
-    `@${posts.src.user} · ${posts.length} posts published ${dates[0]} to ${dates[dates.length - 1]} · lifetime numbers from your Meta export · read on this computer only`;
-  renderKpis(); renderNext(); renderTimeline(); renderInsights(); renderTopics(); renderFilters(); renderPosts();
+  if (plat !== "all" && !data[plat] && posts.length) plat = data.ig ? "ig" : "xhs";
+  renderTabs();
+  const list = vis();
+  $("forget").hidden = !posts.length;
+  $("empty").hidden = !!list.length;
+  $("app").hidden = !list.length;
+  const parts = [];
+  for (const k of ["ig", "xhs"]) if (data[k]) {
+    const d = data[k].posts.map(p => p.date).filter(Boolean).sort();
+    parts.push(`${PLAT[k].name}: ${data[k].posts.length} posts, ${d[0]} to ${d[d.length - 1]}`);
+  }
+  $("subline").textContent = (parts.length ? parts.join(" · ") + " · " : "") + "lifetime numbers from your own exports · read on this computer only";
+  if (!list.length) { renderEmpty(); return; }
+  const single = plat !== "all";
+  $("nextCard").hidden = !single; $("chartsRow").hidden = !single; $("help").hidden = false;
+  renderKpis(); renderHelp();
+  if (single) { renderNext(); renderTimeline(); renderInsights(); }
+  renderTopics(); renderFilters(); renderPosts();
 }
 
+function renderTabs() {
+  const tabs = [["ig", "Instagram", data.ig?.posts.length], ["xhs", "小红书", data.xhs?.posts.length], ["all", "All platforms", posts.length]];
+  $("ptabs").replaceChildren(...tabs.map(([k, label, n]) => h("button", { class: "ptab", role: "tab", "aria-selected": String(plat === k),
+    onclick: () => { plat = k; filter = "all"; store.set("plat", k); render(); } }, label, h("span", { class: "cnt" }, n ? `(${n})` : "(no file)"))));
+}
+
+function renderEmpty() {
+  const k = plat === "all" ? null : plat;
+  $("emptyTitle").textContent = k ? `Load your ${PLAT[k].name} export` : "Load an export file to start";
+  $("emptyHow").replaceChildren(...(k ? [h("ol", {}, PLAT[k].how.map(t => h("li", {}, t)))] :
+    ["ig", "xhs"].map(x => h("div", { style: "margin-top:10px" }, h("b", {}, PLAT[x].name), h("ol", {}, PLAT[x].how.map(t => h("li", {}, t)))))));
+}
+
+function renderHelp() {
+  const parts = [h("b", {}, "How to read the lights (each post compared with your own typical post on the same platform): "),
+    statusEl("win", "ig"), " 1.5× your median views or more · "];
+  if (plat !== "xhs") parts.push(statusEl("hook", "ig"), " IG: skip rate over 65% (or, with no skip rate typed in, a reel well under your median views) · ");
+  if (plat !== "ig") parts.push(statusEl("hook", "xhs"), " 小红书: cover click rate under ¾ of your usual · ");
+  parts.push(statusEl("mid", "ig"), " people watched less than 35% of the video · ", statusEl("pay", "ig"), " got views, but few shares + saves.");
+  if (plat === "ig") parts.push(h("br"), h("b", {}, "Hook and middle numbers: "), "in the Instagram app open the reel → View insights → copy Skip rate, Average watch time, and the second where the retention graph falls most. Use the ", h("b", {}, "Videos to fill in"), " filter.");
+  if (plat === "xhs") parts.push(h("br"), h("b", {}, "小红书 gives cover click rate and average watch time in the file. "), "Type each video's length (and, from 分析详情, the second where viewers drop) to get the middle light. Saves and shares here are counted per 1,000 views; on IG per 1,000 people reached.");
+  $("help").replaceChildren(...parts);
+}
+
+function kpi(label, big, note, ...extra) {
+  return h("div", { class: "card kpi" }, h("div", { class: "label" }, label), big != null ? h("div", { class: "big" }, big) : null, ...extra, note ? h("div", { class: "note" }, note) : null);
+}
+const battleBox = (cls, sw, label, val, extra) => h("div", { class: cls }, sw ? h("span", { class: "swatch", style: `background:${sw}` }) : null, label, h("b", {}, val), extra ? h("span", { class: "note" }, extra) : null);
+
 function renderKpis() {
-  const top = [...posts].sort((a, b) => b.views - a.views)[0];
-  const pool = posts.filter(p => p.reach >= 500);
-  const bestSS = [...pool].sort((a, b) => b.ssRate - a.ssRate)[0] || top;
-  const byType = t => posts.filter(p => p.type === t);
-  const reels = byType("Reel"), cars = byType("Carousel");
-  const mr = median(reels.map(p => p.views)), mc = median(cars.map(p => p.views));
-  const hooked = reels.filter(p => skipOf(p) != null).sort((a, b) => skipOf(a) - skipOf(b));
-  const missing = reels.length - hooked.length;
-  const hookCard = hooked.length
-    ? h("div", { class: "card kpi" }, h("div", { class: "label" }, `Best 3-second hook (${hooked.length} reels with data)`),
-        h("div", { class: "big" }, `${Math.round(100 - skipOf(hooked[0]))}% stayed`),
-        h("div", { class: "note" }, `${hooked[0].title.slice(0, 55)} · only ${fmt1(skipOf(hooked[0]))}% skipped`))
-    : h("div", { class: "card kpi" }, h("div", { class: "label" }, "Best 3-second hook"), h("div", { class: "big" }, "No data yet"),
-        h("div", { class: "note" }, `Type each reel's skip rate from the IG app (${missing} reels). Most shared + saved meanwhile: ${bestSS.title.slice(0, 40)} (${fmt1(bestSS.ssRate)} per 1k reach)`));
+  const k = $("kpis");
+  if (plat === "all") {
+    const total = sum(posts.map(p => p.views));
+    const cards = ["ig", "xhs"].filter(x => data[x]).map(x => {
+      const ps = posts.filter(p => p.platform === x), v = sum(ps.map(p => p.views)), top = [...ps].sort((a, b) => b.views - a.views)[0];
+      return kpi(`${PLAT[x].name} · ${pct(total ? v / total : 0)} of views`, fmt(v),
+        `${ps.length} posts · avg ${fmt(v / ps.length)} per post · median ${fmt(base[x].medViews)} · top: ${top.title.slice(0, 40)}`,
+        h("div", { class: "meter", role: "img", "aria-label": `${pct(total ? v / total : 0)} of all views` }, h("span", { style: `width:${total ? v / total * 100 : 0}%` })));
+    });
+    cards.push(kpi("All platforms", fmt(total) + " views", `${posts.length} posts · ${fmt(sum(posts.map(p => p.follows)))} follows · ${fmt(sum(posts.map(p => p.shares)))} shares · ${fmt(sum(posts.map(p => p.saves)))} saves`));
+    if (data.xhs) { const im = sum(posts.filter(p => p.platform === "xhs").map(p => p.impressions)); cards.push(kpi("小红书 impressions", fmt(im), "Times a cover was shown in feeds (曝光). IG's export has no equivalent.")); }
+    k.replaceChildren(...cards);
+    return;
+  }
+  const list = vis(), P = PLAT[plat], B = base[plat];
+  const top = [...list].sort((a, b) => b.views - a.views)[0];
+  const vids = list.filter(p => p.isVideo), others = list.filter(p => !p.isVideo);
+  const mv = median(vids.map(p => p.views)), mo = median(others.map(p => p.views));
+  let hookCard;
+  if (plat === "ig") {
+    const hooked = vids.filter(p => skipOf(p) != null).sort((a, b) => skipOf(a) - skipOf(b));
+    const bestSS = [...list.filter(p => p.reach >= 500)].sort((a, b) => b.ssRate - a.ssRate)[0] || top;
+    hookCard = hooked.length
+      ? kpi(`Best 3-second hook (${hooked.length} reels with data)`, `${Math.round(100 - skipOf(hooked[0]))}% stayed`, `${hooked[0].title.slice(0, 55)} · only ${fmt1(skipOf(hooked[0]))}% skipped`)
+      : kpi("Best 3-second hook", "No data yet", `Type each reel's skip rate from the IG app (${vids.length} reels). Most shared + saved meanwhile: ${bestSS.title.slice(0, 40)} (${fmt1(bestSS.ssRate)} per 1k reach)`);
+  } else {
+    const withCtr = list.filter(p => p.ctr != null && p.impressions >= 100).sort((a, b) => b.ctr - a.ctr);
+    hookCard = withCtr.length
+      ? kpi("Best cover click rate (100+ impressions)", pct(withCtr[0].ctr), `${withCtr[0].title.slice(0, 50)} · ${fmt(withCtr[0].impressions)} impressions · your median ${pct(B.medCtr)}`)
+      : kpi("Best cover click rate", "No data", "The file has no cover click rate column.");
+  }
   const ss = styleStats();
-  const battleBox = (cls, sw, label, val, extra) => h("div", { class: cls }, sw ? h("span", { class: "swatch", style: `background:${sw}` }) : null, label, h("b", {}, val), extra ? h("span", { class: "note" }, extra) : null);
   const styleCard = ss.length >= 2
-    ? h("div", { class: "card kpi" }, h("div", { class: "label" }, "Style battle (median views)"),
-        h("div", { class: "battle" }, ss.slice(0, 4).map((t, i) => battleBox(i === 0 ? "win" : "", null, `${t.style} (${t.n})`, fmt(t.med), t.hold != null ? `${Math.round(t.hold)}% 3 s hook` : ""))))
-    : h("div", { class: "card kpi" }, h("div", { class: "label" }, "Format battle (median views)"),
-        h("div", { class: "battle" },
-          battleBox(mr >= mc ? "win" : "", "var(--series-reel)", `Reels (${reels.length})`, fmt(mr)),
-          battleBox(mc > mr ? "win" : "", "var(--series-carousel)", `Carousels (${cars.length})`, fmt(mc))),
-        h("div", { class: "note", style: "margin-top:6px" }, "Tag your reels' style below to compare Talking head vs B-roll."));
-  const k = document.getElementById("kpis");
+    ? kpi("Style battle (median views)", null, null, h("div", { class: "battle" }, ss.slice(0, 4).map((t, i) => battleBox(i === 0 ? "win" : "", null, `${t.style} (${t.n})`, fmt(t.med), t.hold != null ? `${Math.round(t.hold)}% 3 s hook` : ""))))
+    : kpi("Format battle (median views)", null, "Tag your videos' style below to compare Talking head vs B-roll.",
+        h("div", { class: "battle", style: "margin-bottom:6px" },
+          battleBox(mv >= mo ? "win" : "", "var(--series-video)", `${P.video} (${vids.length})`, fmt(mv)),
+          battleBox(mo > mv ? "win" : "", "var(--series-other)", `${P.other} (${others.length})`, fmt(mo))));
+  const totalNote = plat === "xhs"
+    ? `${list.length} notes · ${fmt(sum(list.map(p => p.impressions)))} impressions · ${fmt(sum(list.map(p => p.follows)))} follows · ${fmt(sum(list.map(p => p.saves)))} saves`
+    : `${list.length} posts · ${fmt(sum(list.map(p => p.follows)))} follows · ${fmt(sum(list.map(p => p.shares)))} shares · ${fmt(sum(list.map(p => p.saves)))} saves`;
   k.replaceChildren(
-    h("div", { class: "card kpi" }, h("div", { class: "label" }, "#1 post"), h("div", { class: "big" }, fmt(top.views) + " views"),
-      h("div", { class: "note" }, `${top.type} · ${top.date} · ${top.title.slice(0, 60)}`)),
-    hookCard,
-    styleCard,
-    h("div", { class: "card kpi" }, h("div", { class: "label" }, "Total"), h("div", { class: "big" }, fmt(sum(posts.map(p => p.views))) + " views"),
-      h("div", { class: "note" }, `${posts.length} posts · ${fmt(sum(posts.map(p => p.follows)))} follows · ${fmt(sum(posts.map(p => p.shares)))} shares · ${fmt(sum(posts.map(p => p.saves)))} saves`))
-  );
+    kpi("#1 post", fmt(top.views) + " views", `${top.typeLabel} · ${top.date} · ${top.title.slice(0, 60)}`),
+    hookCard, styleCard,
+    kpi("Total", fmt(sum(list.map(p => p.views))) + " views", totalNote));
 }
 
 function renderTimeline() {
-  const box = document.getElementById("timeline");
-  const list = [...posts].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  const box = $("timeline"), P = PLAT[plat];
+  $("legend").replaceChildren(h("span", {}, h("span", { class: "swatch", style: "background:var(--series-video)" }), P.video), h("span", {}, h("span", { class: "swatch", style: "background:var(--series-other)" }), P.other));
+  const list = [...vis()].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const W = Math.max(300, box.clientWidth || 640), H = 260, L = 40, R = 12, T = 18, B = 34;
   const sorted = list.map(p => p.views).sort((a, b) => b - a);
   const clip = sorted.length > 1 && sorted[0] > 2.5 * sorted[1];
   const yMax = (clip ? sorted[1] * 1.2 : sorted[0]) * 1.05 || 1;
-  const step = W - L - R, bw = Math.max(3, step / list.length - 2);
+  const step = W - L - R, bw = Math.max(3, Math.min(40, step / list.length - 2));
   const y = v => T + (H - T - B) * (1 - Math.min(v, yMax) / yMax);
   const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Bar chart of views per post in publish order" });
-  const ticks = 4, niceStep = Math.pow(10, Math.floor(Math.log10(yMax / ticks)));
-  const st = [1, 2, 2.5, 5, 10].map(m => m * niceStep).find(v => yMax / v <= ticks + 1);
+  const niceStep = Math.pow(10, Math.floor(Math.log10(yMax / 4)));
+  const st = [1, 2, 2.5, 5, 10].map(m => m * niceStep).find(v => yMax / v <= 5);
   for (let v = 0; v <= yMax; v += st) {
     svg.append(s("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: "var(--grid)", "stroke-width": 1 }));
     svg.append(s("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--text-secondary)" }, v >= 1000 ? (v / 1000) + "k" : v));
   }
   list.forEach((p, i) => {
-    const x = L + i * (step / list.length) + 1, top = y(p.views), hgt = Math.max(1, H - B - top);
-    const r = Math.min(4, bw / 2);
+    const x = L + i * (step / list.length) + 1, top = y(p.views), r = Math.min(4, bw / 2);
     const d = `M${x},${H - B} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${H - B} Z`;
-    const g = s("g", { tabindex: 0, "aria-label": `${p.date} ${p.type} ${fmt(p.views)} views` });
-    g.append(s("path", { d, fill: p.type === "Carousel" ? "var(--series-carousel)" : "var(--series-reel)" }));
+    const g = s("g", { tabindex: 0, "aria-label": `${p.date} ${p.typeLabel} ${fmt(p.views)} views` });
+    g.append(s("path", { d, fill: p.isVideo ? "var(--series-video)" : "var(--series-other)" }));
     if (p.views > yMax) {
       g.append(s("path", { d: `M${x - 2},${top + 10} l${bw + 4},-5 M${x - 2},${top + 15} l${bw + 4},-5`, stroke: "var(--surface-1)", "stroke-width": 3 }));
       g.append(s("text", { x: Math.min(x + bw + 4, W - 90), y: top + 10, "font-size": 11, "font-weight": 700, fill: "var(--text-primary)" }, `${fmt(p.views)} ↑`));
     }
     g.append(s("rect", { x: x - 1, y: T, width: bw + 2, height: H - T - B, fill: "transparent" }));
-    const tipLines = () => [p.title.slice(0, 70), `${p.date} · ${p.type} · ${topicOf(p)}`, `${fmt(p.views)} views · ${fmt(p.reach)} reach`, `${p.shares} shares · ${p.saves} saves · ${p.follows} follows`];
-    g.addEventListener("mousemove", ev => showTip(ev, tipLines()));
+    const lines = () => [p.title.slice(0, 70), `${p.date} · ${p.typeLabel} · ${topicOf(p)}`,
+      p.platform === "xhs" ? `${fmt(p.views)} views · ${fmt(p.impressions)} impressions · ${p.ctr != null ? pct(p.ctr) : "–"} cover clicks` : `${fmt(p.views)} views · ${fmt(p.reach)} reach`,
+      `${p.shares} shares · ${p.saves} saves · ${p.follows} follows`];
+    g.addEventListener("mousemove", ev => showTip(ev, lines()));
     g.addEventListener("mouseleave", hideTip);
-    g.addEventListener("focus", () => { const b = g.getBoundingClientRect(); showTip({ clientX: b.right, clientY: b.top }, tipLines()); });
+    g.addEventListener("focus", () => { const b = g.getBoundingClientRect(); showTip({ clientX: b.right, clientY: b.top }, lines()); });
     g.addEventListener("blur", hideTip);
     svg.append(g);
   });
-  const my = y(base.medViews);
+  const my = y(base[plat].medViews);
   svg.append(s("line", { x1: L, x2: W - R, y1: my, y2: my, stroke: "var(--ink)", "stroke-width": 1.5, "stroke-dasharray": "5 4" }));
-  svg.append(s("text", { x: W - R, y: my - 5, "text-anchor": "end", "font-size": 11, "font-weight": 700, fill: "var(--ink)" }, `median ${fmt(base.medViews)}`));
+  svg.append(s("text", { x: W - R, y: my - 5, "text-anchor": "end", "font-size": 11, "font-weight": 700, fill: "var(--ink)" }, `median ${fmt(base[plat].medViews)}`));
   svg.append(s("line", { x1: L, x2: W - R, y1: H - B, y2: H - B, stroke: "#c9c3b6", "stroke-width": 1 }));
-  const first = list[0], last = list[list.length - 1];
-  svg.append(s("text", { x: L, y: H - 12, "font-size": 11, fill: "var(--text-secondary)" }, first.date));
-  svg.append(s("text", { x: W - R, y: H - 12, "text-anchor": "end", "font-size": 11, fill: "var(--text-secondary)" }, last.date));
+  svg.append(s("text", { x: L, y: H - 12, "font-size": 11, fill: "var(--text-secondary)" }, list[0].date));
+  svg.append(s("text", { x: W - R, y: H - 12, "text-anchor": "end", "font-size": 11, fill: "var(--text-secondary)" }, list[list.length - 1].date));
   box.replaceChildren(svg);
 }
 
-function topicStats() {
-  const groups = {};
-  for (const p of posts) (groups[topicOf(p)] ||= []).push(p);
-  return Object.entries(groups).map(([t, ps]) => ({
-    topic: t, n: ps.length, med: median(ps.map(p => p.views)),
-    ss: per1k(sum(ps.map(p => p.ss)), sum(ps.map(p => p.reach))),
-    fol: per1k(sum(ps.map(p => p.follows)), sum(ps.map(p => p.reach))),
-    wins: ps.filter(p => statusOf(p) === "win").length
-  })).sort((a, b) => b.med - a.med);
-}
-
 function renderTopics() {
-  const st = topicStats();
-  const W = Math.max(300, document.getElementById("topicChart").clientWidth || 640), wide = W >= 520;
+  const box = $("topicChart");
+  if (plat === "all") {
+    $("topicTitle").textContent = "Same topic, two platforms";
+    $("topicSub").textContent = "Median views per topic on each platform. IG and 小红书 count views differently, so compare the order of topics, not the raw numbers.";
+    const ig = Object.fromEntries(topicStats(posts.filter(p => p.platform === "ig")).map(t => [t.topic, t]));
+    const xh = Object.fromEntries(topicStats(posts.filter(p => p.platform === "xhs")).map(t => [t.topic, t]));
+    const cell = t => t ? `${fmt(t.med)} (${t.n})` : "–";
+    box.replaceChildren(h("table", {},
+      h("thead", {}, h("tr", {}, ["Topic", "Instagram median views (posts)", "小红书 median views (notes)", "小红书 cover click rate"].map(c => h("th", {}, c)))),
+      h("tbody", {}, TOPICS.filter(t => ig[t] || xh[t]).map(t => h("tr", {}, h("td", {}, t), h("td", {}, cell(ig[t])), h("td", {}, cell(xh[t])), h("td", {}, xh[t]?.ctr != null ? pct(xh[t].ctr) : "–"))))));
+    $("topicDetails").hidden = true;
+    return;
+  }
+  $("topicTitle").textContent = "Which topics work";
+  $("topicSub").textContent = "Topic is guessed from the caption or title; change it on any post below and this updates. Median, so one viral post doesn't hide the pattern.";
+  $("topicDetails").hidden = false;
+  const st = topicStats(), u = PLAT[plat].unit;
+  const W = Math.max(300, box.clientWidth || 640), wide = W >= 520;
   const rowH = 34, L = wide ? 150 : 128, R = wide ? 210 : 56, H = st.length * rowH + 8;
   const max = Math.max(...st.map(t => t.med)) || 1;
   const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Median views by topic" });
   st.forEach((t, i) => {
-    const y0 = 4 + i * rowH, bh = 16, w = Math.max(2, (W - L - R) * t.med / max);
+    const y0 = 4 + i * rowH, bh = 16, w = Math.max(4, (W - L - R) * t.med / max);
     svg.append(s("text", { x: L - 10, y: y0 + 13, "text-anchor": "end", "font-size": 12.5, fill: "var(--text-primary)", "font-weight": 600 }, t.topic));
     svg.append(s("path", { d: `M${L},${y0} H${L + w - 4} Q${L + w},${y0} ${L + w},${y0 + 4} V${y0 + bh - 4} Q${L + w},${y0 + bh} ${L + w - 4},${y0 + bh} H${L} Z`, fill: "var(--seq)" }));
     svg.append(s("text", { x: L + w + 8, y: y0 + 13, "font-size": 12, fill: "var(--text-primary)", "font-weight": 700 }, fmt(t.med)));
-    if (wide) svg.append(s("text", { x: W - 4, y: y0 + 13, "text-anchor": "end", "font-size": 11.5, fill: "var(--text-secondary)" }, `${t.n} posts · ${fmt1(t.ss)} shares+saves/1k`));
+    if (wide) svg.append(s("text", { x: W - 4, y: y0 + 13, "text-anchor": "end", "font-size": 11.5, fill: "var(--text-secondary)" },
+      plat === "xhs" && t.ctr != null ? `${t.n} ${t.n === 1 ? "note" : "notes"} · ${pct(t.ctr)} cover clicks` : `${t.n} ${t.n === 1 ? "post" : "posts"} · ${fmt1(t.ss)} shares+saves/1k`));
   });
-  document.getElementById("topicChart").replaceChildren(svg);
-  document.getElementById("topicTable").replaceChildren(h("table", {},
-    h("thead", {}, h("tr", {}, ["Topic", "Posts", "Median views", "Shares+saves per 1k reach", "Follows per 1k reach", "Winners"].map(c => h("th", {}, c)))),
-    h("tbody", {}, st.map(t => h("tr", {}, h("td", {}, t.topic), h("td", {}, t.n), h("td", {}, fmt(t.med)), h("td", {}, fmt1(t.ss)), h("td", {}, fmt1(t.fol)), h("td", {}, t.wins))))));
+  box.replaceChildren(svg);
+  const cols = ["Topic", "Posts", "Median views", `Shares+saves per 1k ${u}`, `Follows per 1k ${u}`].concat(plat === "xhs" ? ["Median cover click rate"] : [], ["Winners"]);
+  $("topicTable").replaceChildren(h("table", {}, h("thead", {}, h("tr", {}, cols.map(c => h("th", {}, c)))),
+    h("tbody", {}, st.map(t => h("tr", {}, h("td", {}, t.topic), h("td", {}, t.n), h("td", {}, fmt(t.med)), h("td", {}, fmt1(t.ss)), h("td", {}, fmt1(t.fol)),
+      plat === "xhs" ? h("td", {}, t.ctr != null ? pct(t.ctr) : "–") : null, h("td", {}, t.wins))))));
 }
 
 function renderInsights() {
-  const st = topicStats(), out = [];
+  const st = topicStats(), out = [], list = vis(), P = PLAT[plat], u = P.unit;
   const best = st[0], worst = st[st.length - 1];
   if (best && worst && best !== worst) out.push(`“${best.topic}” posts get the most views (median ${fmt(best.med)}); “${worst.topic}” the fewest (median ${fmt(worst.med)}).`);
   const bySS = [...st].sort((a, b) => b.ss - a.ss)[0];
-  if (bySS) out.push(`People share and save “${bySS.topic}” most: ${fmt1(bySS.ss)} per 1,000 people reached.`);
+  if (bySS && bySS.ss > 0) out.push(`People share and save “${bySS.topic}” most: ${fmt1(bySS.ss)} per 1,000 ${u}.`);
   const byFol = [...st].sort((a, b) => b.fol - a.fol)[0];
-  if (byFol) out.push(`New follows come most from “${byFol.topic}”: ${fmt1(byFol.fol)} per 1,000 reached.`);
-  const reels = posts.filter(p => p.type === "Reel"), cars = posts.filter(p => p.type === "Carousel");
-  if (reels.length && cars.length) {
-    const lr = per1k(sum(reels.map(p => p.likes + p.comments)), sum(reels.map(p => p.reach)));
-    const lc = per1k(sum(cars.map(p => p.likes + p.comments)), sum(cars.map(p => p.reach)));
-    out.push(`Reels reach more people (median ${fmt(median(reels.map(p => p.views)))} vs ${fmt(median(cars.map(p => p.views)))} views), but carousels get ${fmt1(lc)} likes + comments per 1k reach vs ${fmt1(lr)} for reels.`);
+  if (byFol && byFol.fol > 0) out.push(`New follows come most from “${byFol.topic}”: ${fmt1(byFol.fol)} per 1,000 ${u}.`);
+  const vids = list.filter(p => p.isVideo), others = list.filter(p => !p.isVideo);
+  if (vids.length && others.length) {
+    const lr = per1k(sum(vids.map(p => p.likes + p.comments)), sum(vids.map(p => p.den)));
+    const lc = per1k(sum(others.map(p => p.likes + p.comments)), sum(others.map(p => p.den)));
+    out.push(`${P.video} posts: median ${fmt(median(vids.map(p => p.views)))} views, ${fmt1(lr)} likes + comments per 1k ${u}. ${P.other}: median ${fmt(median(others.map(p => p.views)))} views, ${fmt1(lc)} likes + comments per 1k ${u}.`);
   }
-  const shortR = reels.filter(p => p.duration && p.duration <= 30), longR = reels.filter(p => p.duration > 30);
-  if (shortR.length && longR.length) out.push(`Reels of 30 seconds or less: median ${fmt(median(shortR.map(p => p.views)))} views (${shortR.length} reels). Longer reels: ${fmt(median(longR.map(p => p.views)))} (${longR.length} reels).`);
-  const counts = { win: 0, hook: 0, mid: 0, pay: 0, ok: 0 }; posts.forEach(p => counts[statusOf(p)]++);
-  out.push(`${counts.win} winners, ${counts.hook} need a stronger opening, ${counts.mid} a stronger middle, ${counts.pay} a stronger payoff.`);
-  document.getElementById("insights").replaceChildren(...out.map(t => h("li", {}, t)));
+  if (plat === "ig") {
+    const shortR = vids.filter(p => p.duration && p.duration <= 30), longR = vids.filter(p => p.duration > 30);
+    if (shortR.length && longR.length) out.push(`Reels of 30 seconds or less: median ${fmt(median(shortR.map(p => p.views)))} views (${shortR.length} reels). Longer reels: ${fmt(median(longR.map(p => p.views)))} (${longR.length} reels).`);
+  } else {
+    const withCtr = list.filter(p => p.ctr != null), m = base.xhs.medCtr;
+    const hi = withCtr.filter(p => p.ctr >= m), lo = withCtr.filter(p => p.ctr < m);
+    if (hi.length && lo.length) out.push(`Notes with a cover click rate of ${pct(m)} or more (your median): median ${fmt(median(hi.map(p => p.views)))} views (${hi.length} notes). Below it: ${fmt(median(lo.map(p => p.views)))} (${lo.length} notes).`);
+    const w = vids.map(p => p.avgWatch).filter(v => v != null);
+    if (w.length) out.push(`Videos are watched for ${fmt1(median(w))} seconds on average (median of ${w.length} videos).`);
+    if (list.length < 20) out.push(`Only ${list.length} notes so far, so treat these patterns as early signs.`);
+  }
+  const counts = { win: 0, hook: 0, mid: 0, pay: 0, ok: 0 }; list.forEach(p => counts[statusOf(p)]++);
+  out.push(`${counts.win} winners, ${counts.hook} need a stronger ${plat === "xhs" ? "cover or title" : "opening"}, ${counts.mid} a stronger middle, ${counts.pay} a stronger payoff.`);
+  $("insights").replaceChildren(...out.map(t => h("li", {}, t)));
 }
 
 function nextIdeas() {
-  const out = [];
-  const combos = {};
-  for (const p of posts) {
-    const fmtName = p.type === "Reel" ? (p.duration && p.duration <= 30 ? "reel of 30 s or less" : "reel over 30 s") : p.type.toLowerCase();
-    (combos[topicOf(p) + "|" + fmtName] ||= []).push(p);
+  const out = [], list = vis(), P = PLAT[plat], B = base[plat], combos = {};
+  for (const p of list) {
+    const f = p.isVideo ? (plat === "ig" ? (p.duration && p.duration <= 30 ? "reel of 30 s or less" : "reel over 30 s") : "video") : P.other.replace(/^\S+\s/, "").toLowerCase() + (plat === "ig" ? "" : " note");
+    (combos[topicOf(p) + "|" + f] ||= []).push(p);
   }
-  const best = Object.entries(combos).filter(([, ps]) => ps.length >= 2)
-    .map(([k, ps]) => ({ k, ps, med: median(ps.map(p => p.views)) })).sort((a, b) => b.med - a.med)[0];
+  const best = Object.entries(combos).filter(([, ps]) => ps.length >= 2).map(([k, ps]) => ({ k, ps, med: median(ps.map(p => p.views)) })).sort((a, b) => b.med - a.med)[0];
   if (best) {
     const [topic, f] = best.k.split("|");
     const ex = [...best.ps].sort((a, b) => b.views - a.views).slice(0, 2).map(p => `“${p.title.slice(0, 38)}”`).join(" and ");
-    out.push([`Another ${topic.toLowerCase()} ${f}`, `Your ${best.ps.length} posts like this got a median of ${fmt(best.med)} views; your usual post gets ${fmt(base.medViews)}. Top ones: ${ex}.`]);
+    out.push([`Another ${topic.toLowerCase()} ${f}`, `Your ${best.ps.length} posts like this got a median of ${fmt(best.med)} views; your usual post gets ${fmt(B.medViews)}. Top ones: ${ex}.`]);
   }
-  const ss = styleStats().filter(s => s.n >= 2);
-  const untagged = posts.filter(p => styleOf(p) === "Not set").length;
+  if (plat === "xhs") {
+    const c = list.filter(p => p.ctr != null && p.impressions >= 100).sort((a, b) => b.ctr - a.ctr)[0];
+    if (c) out.push([`Reuse the cover style of “${c.title.slice(0, 22)}”`, `${pct(c.ctr)} of people who saw its cover clicked it, against your median of ${pct(B.medCtr)}. Same layout and title pattern, new topic.`]);
+  }
+  const ss = styleStats().filter(t => t.n >= 2), untagged = list.filter(p => styleOf(p) === "Not set").length;
   if (ss.length >= 2) {
     const a = ss[0], z = ss[ss.length - 1];
-    out.push([`Film it as ${a.style}`, `${a.style} reels: median ${fmt(a.med)} views (${a.n} reels) vs ${z.style}: ${fmt(z.med)} (${z.n} reels).` + (untagged ? ` ${untagged} reels still untagged.` : "")]);
-  } else {
-    out.push(["Tag your reel styles", `Choose Talking head, B-roll + text, Voiceover or Slideshow on each reel below (${untagged} not tagged yet). Then this tells you which style to film.`]);
+    out.push([`Film it as ${a.style}`, `${a.style} videos: median ${fmt(a.med)} views (${a.n}) vs ${z.style}: ${fmt(z.med)} (${z.n}).` + (untagged ? ` ${untagged} videos still untagged.` : "")]);
+  } else if (out.length < 3) {
+    out.push(["Tag your video styles", `Choose Talking head, B-roll + text, Voiceover or Slideshow on each video below (${untagged} not tagged yet). Then this tells you which style to film.`]);
   }
-  const fol = topicStats().filter(t => t.n >= 2).sort((a, b) => b.fol - a.fol)[0];
-  if (fol) out.push([`For new followers: ${fol.topic.toLowerCase()}`, `${fmt1(fol.fol)} follows per 1,000 people reached, the most of any topic (${fol.n} posts). Your usual post: ${fmt1(base.medFollow)}.`]);
+  const fol = topicStats().filter(t => t.n >= 2 && t.fol > 0).sort((a, b) => b.fol - a.fol)[0];
+  if (fol && out.length < 3) out.push([`For new followers: ${fol.topic.toLowerCase()}`, `${fmt1(fol.fol)} follows per 1,000 ${P.unit}, the most of any topic (${fol.n} posts). Your usual post: ${fmt1(B.medFollow)}.`]);
   return out.slice(0, 3);
 }
 function renderNext() {
-  document.getElementById("next").replaceChildren(...nextIdeas().map(([head, body], i) =>
-    h("div", {}, h("div", { class: "n" }, `IDEA ${i + 1}`), h("b", {}, head), h("p", {}, body))));
+  $("next").replaceChildren(...nextIdeas().map(([head, body], i) => h("div", {}, h("div", { class: "n" }, `IDEA ${i + 1}`), h("b", {}, head), h("p", {}, body))));
 }
 
 function renderFilters() {
-  const counts = { all: posts.length, win: 0, hook: 0, mid: 0, pay: 0, Reel: 0, Carousel: 0, todo: 0 };
-  posts.forEach(p => { const st = statusOf(p); if (counts[st] != null) counts[st]++; if (counts[p.type] != null) counts[p.type]++; if (needsData(p)) counts.todo++; });
-  const defs = [["all", "All posts"], ["win", "Winners", "i-good"], ["hook", "Fix opening", "i-crit"], ["mid", "Fix middle", "i-warn"], ["pay", "Fix payoff", "i-warn"], ["Reel", "Reels"], ["Carousel", "Carousels"], ["todo", "Reels to fill in"]];
-  const bar = document.getElementById("filters");
-  bar.replaceChildren(
+  const list = vis();
+  const counts = { all: list.length, win: 0, hook: 0, mid: 0, pay: 0, video: 0, other: 0, todo: 0 };
+  list.forEach(p => { const st = statusOf(p); if (counts[st] != null) counts[st]++; counts[p.isVideo ? "video" : "other"]++; if (needsData(p)) counts.todo++; });
+  const P = plat === "all" ? { video: "Videos", other: "Carousels / image notes" } : { video: PLAT[plat].video, other: PLAT[plat].other };
+  const defs = [["all", "All posts"], ["win", "Winners", "i-good"], ["hook", statusLabel("hook", plat), "i-crit"], ["mid", "Fix middle", "i-warn"], ["pay", "Fix payoff", "i-warn"],
+    ["video", P.video], ["other", P.other], ["todo", "Videos to fill in"]];
+  $("filters").replaceChildren(
     ...defs.map(([k, label, ic]) => h("button", { class: "chip", "aria-pressed": String(filter === k), onclick: () => { filter = k; renderFilters(); renderPosts(); } }, ic ? icon(ic) : null, `${label} (${counts[k]})`)),
     h("span", { class: "spacer" }),
     h("label", { class: "sub", for: "sort" }, "Sort "),
     (() => { const sel = h("select", { id: "sort", onchange: e => { sortBy = e.target.value; renderPosts(); } },
-      [["views", "Most views"], ["hook", "Best hook"], ["ss", "Shares + saves per 1k reach"], ["follows", "Most follows"], ["date", "Newest"]].map(([v, l]) => h("option", { value: v }, l)));
-      sel.value = sortBy; return sel; })()
-  );
+      [["views", "Most views"], ["vsmed", "Views vs platform median"], ["hook", "Best hook / cover"], ["ss", "Shares + saves rate"], ["follows", "Most follows"], ["date", "Newest"]].map(([v, l]) => h("option", { value: v }, l)));
+      sel.value = sortBy; return sel; })());
 }
 
 function renderPosts() {
-  const list = posts.filter(p => filter === "all" || p.type === filter || (filter === "todo" ? needsData(p) : statusOf(p) === filter));
-  const key = { views: p => p.views, ss: p => p.ssRate, follows: p => p.follows, date: p => p.date + p.time, hook: p => skipOf(p) == null ? -1 : 100 - skipOf(p) };
+  const list = vis().filter(p => filter === "all" || (filter === "video" ? p.isVideo : filter === "other" ? !p.isVideo : filter === "todo" ? needsData(p) : statusOf(p) === filter));
+  const hookKey = p => p.platform === "xhs" ? (p.ctr ?? -1) * 100 : skipOf(p) == null ? -1 : 100 - skipOf(p);
+  const key = { views: p => p.views, vsmed: p => p.views / (base[p.platform].medViews || 1), ss: p => p.ssRate, follows: p => p.follows, date: p => p.date + p.time, hook: hookKey };
   list.sort((a, b) => { const x = key[sortBy](a), y = key[sortBy](b); return x < y ? 1 : x > y ? -1 : 0; });
-  document.getElementById("posts").replaceChildren(...list.map(postCard));
+  $("posts").replaceChildren(...list.map(postCard));
 }
 
 function postCard(p) {
-  const st = statusOf(p), m = manual[p.id] || {};
-  const ratio = base.medViews ? p.views / base.medViews : 0;
+  const st = statusOf(p), m = manual[p.id] || {}, B = base[p.platform], u = unit(p);
+  const ratio = B.medViews ? p.views / B.medViews : 0;
   const sel = (label, opts, value, onchange) => { const e = h("select", { "aria-label": label, onchange }, opts.map(t => h("option", { value: t }, t === "Not set" ? "Pick video style" : t))); e.value = value; return e; };
   const topicSel = sel("Topic", TOPICS, topicOf(p), e => { tags[p.id] = e.target.value; store.set("tags", tags); render(); });
-  const styleSel = p.type === "Reel" ? sel("Video style", STYLES, styleOf(p), e => { styles[p.id] = e.target.value; store.set("styles", styles); render(); }) : null;
+  const styleSel = p.isVideo ? sel("Video style", STYLES, styleOf(p), e => { styles[p.id] = e.target.value; store.set("styles", styles); render(); }) : null;
   if (styleSel && styleOf(p) === "Not set") styleSel.style.borderColor = "var(--gold)";
   const inp = (field, label, max) => h("label", {}, label, h("input", { type: "number", min: 0, max, step: "any", value: m[field] ?? "",
     onchange: e => { (manual[p.id] ||= {})[field] = e.target.value; store.set("manual", manual); render(); } }));
   const box = (k, v, d, ...extra) => h("div", { class: "box" }, h("div", { class: "k" }, k), h("div", { class: "v" }, v), d ? h("div", { class: "d" }, d) : null, ...extra);
-  const skip = skipOf(p), watch = mval(p, "watch"), drop = mval(p, "drop");
+  const drop = mval(p, "drop"), watch = watchOf(p), len = lengthOf(p);
+  const middle = () => {
+    const share = watch != null && len ? watch / len : null;
+    const v = watch == null ? "Add avg watch time" : share != null ? `Watched ${fmt1(watch)} of ${fmt1(len)} s on average (${pct(share)})` : `Watched ${fmt1(watch)} s on average`;
+    const inputs = p.platform === "ig" ? [inp("watch", "Avg watch s", 600), inp("drop", "Drop at s", 600)] : [inp("len", "Video length s", 900), inp("drop", "Drop at s", 900)];
+    return box("2 · Middle (holding attention)", v,
+      drop != null ? `Biggest drop at ${mmss(drop)}: scrub to that second, then cut or speed up that part.` : p.platform === "xhs" && len == null ? "Type the video's length to see how much of it people watch." : "Add the second where the graph drops most.",
+      h("div", { class: "d" }, ...inputs));
+  };
   let first, second;
-  if (p.type === "Reel") {
-    const hookVerdict = skip == null ? "" : skip > 65 ? " · change the opening" : skip <= 40 ? " · great hook" : " · OK";
-    first = box("1 · Hook (first 3 s)", skip != null ? `${Math.round(100 - skip)}% stayed${hookVerdict}` : "Add skip rate from the IG app",
-      `${fmt(p.views)} views · ${fmt1(ratio)}× your median`, h("div", { class: "d" }, inp("skip", "Skip rate %", 100)));
-    const share = watch != null && p.duration ? watch / p.duration : null;
-    second = box("2 · Middle (holding attention)",
-      share != null ? `Watched ${fmt1(watch)} of ${p.duration} s on average (${pct(share)})` : "Add avg watch time",
-      drop != null ? `Biggest drop at ${mmss(drop)}: scrub to that second, then cut or speed up that part.` : "Add the second where the IG graph drops most.",
-      h("div", { class: "d" }, inp("watch", "Avg watch s", 600), inp("drop", "Drop at s", 600)));
+  if (p.platform === "ig") {
+    if (p.isVideo) {
+      const skip = skipOf(p), verdict = skip == null ? "" : skip > 65 ? " · change the opening" : skip <= 40 ? " · great hook" : " · OK";
+      first = box("1 · Hook (first 3 s)", skip != null ? `${Math.round(100 - skip)}% stayed${verdict}` : "Add skip rate from the IG app",
+        `${fmt(p.views)} views · ${fmt1(ratio)}× your median`, h("div", { class: "d" }, inp("skip", "Skip rate %", 100)));
+      second = middle();
+    } else {
+      first = box("1 · Reach", `${fmt1(ratio)}× your median`, `${fmt(p.reach)} people reached · ${fmt(p.views)} views`);
+      second = box("2 · Engagement", `${fmt1(per1k(p.likes + p.comments, p.den))} likes + comments per 1k reach`, `${p.likes} likes · ${p.comments} comments`);
+    }
   } else {
-    first = box("1 · Reach", `${fmt1(ratio)}× your median`, `${fmt(p.reach)} people reached · ${fmt(p.views)} views`);
-    second = box("2 · Engagement", `${fmt1(per1k(p.likes + p.comments, p.reach))} likes + comments per 1k reach`, `${p.likes} likes · ${p.comments} comments`);
+    const c = p.ctr, verdict = c == null || !B.medCtr ? "" : c >= 1.2 * B.medCtr ? " · strong cover" : c < 0.75 * B.medCtr ? " · try a new cover or title" : "";
+    first = box("1 · Cover & title (click rate)", c != null ? `${pct(c)} clicked the cover${verdict}` : "No click rate in the file",
+      `${fmt(p.impressions)} impressions → ${fmt(p.views)} views · ${fmt1(ratio)}× your median · your usual ${pct(B.medCtr)}`);
+    second = p.isVideo ? middle() : box("2 · Reading", watch != null ? `${fmt1(watch)} s spent per view` : "–", `${p.likes} likes · ${p.comments} comments`);
   }
+  const titleEl = p.link ? h("a", { href: p.link, target: "_blank", rel: "noopener noreferrer" }, p.title) : p.title;
   return h("article", { class: `card post s-${st}` },
     h("div", { class: "post-head" },
       h("div", { style: "flex:1;min-width:240px" },
-        h("div", { class: "post-title" }, h("a", { href: p.link, target: "_blank", rel: "noopener noreferrer" }, p.title)),
-        h("div", { class: "meta" }, statusEl(st), h("span", { class: "tag" }, p.type), topicSel, styleSel, `${p.date}`, p.duration ? `· ${p.duration} s` : "")),
+        h("div", { class: "post-title" }, titleEl),
+        h("div", { class: "meta" }, statusEl(st, p.platform), plat === "all" ? h("span", { class: "tag plat" }, PLAT[p.platform].short) : null,
+          h("span", { class: "tag" }, p.typeLabel), topicSel, styleSel, `${p.date}`, p.duration ? `· ${p.duration} s` : "")),
       h("span", { class: "views-pill" }, `${fmt(p.views)} views`)),
-    h("div", { class: "boxes" },
-      first,
-      second,
-      h("div", { class: "box" }, h("div", { class: "k" }, "3 · Payoff"),
-        h("div", { class: "v" }, `${fmt1(p.ssRate)} shares + saves per 1k reach`),
-        h("div", { class: "d" }, `${p.shares} shares · ${p.saves} saves · ${p.follows} follows · ${p.comments} comments · your median ${fmt1(base.medSS)}`))));
+    h("div", { class: "boxes" }, first, second,
+      box("3 · Payoff", `${fmt1(p.ssRate)} shares + saves per 1k ${u}`,
+        `${p.shares} shares · ${p.saves} saves · ${p.follows} follows · ${p.comments} comments · your median ${fmt1(B.medSS)}`)));
 }
 
 /* ---------- loading ---------- */
-function loadCsvText(text, remember = true) {
-  const rows = parseCSV(text);
-  if (!rows.length || !("Views" in rows[0]) || !("Post ID" in rows[0])) { alert("This doesn't look like an Instagram post export from Meta Business Suite (no 'Post ID' / 'Views' columns)."); return; }
-  posts = rows.map(toPost).filter(p => p.id);
-  posts.src = { user: rows[0]["Account username"] || "instagram" };
-  if (remember) store.set("csv", text);
-  render();
+async function loadFile(f) {
+  try {
+    if (/\.xlsx$/i.test(f.name)) {
+      const parsed = xhsPosts(await readXlsx(await f.arrayBuffer()));
+      if (!parsed) throw new Error("This .xlsx doesn't look like a 小红书 笔记列表明细表 export (no 笔记标题 column).");
+      data.xhs = parsed; store.set("xhs", parsed.posts); plat = "xhs";
+    } else {
+      const text = await f.text(), parsed = igPosts(text);
+      if (!parsed) throw new Error("This doesn't look like an Instagram post export from Meta Business Suite (no 'Post ID' / 'Views' columns).");
+      data.ig = parsed; store.set("csv", text); plat = "ig";
+    }
+    store.set("plat", plat); filter = "all"; render();
+  } catch (err) { alert(err.message || String(err)); }
 }
+function loadCsvText(text) { const parsed = igPosts(text); if (parsed) { data.ig = parsed; store.set("csv", text); render(); } }
 window.loadCsvText = loadCsvText;
-document.getElementById("file").addEventListener("change", e => { const f = e.target.files[0]; if (f) f.text().then(loadCsvText); e.target.value = ""; });
-document.getElementById("forget").addEventListener("click", () => { if (confirm("Remove the loaded file from this browser? Your topic changes and hook numbers are kept.")) { store.del("csv"); posts = []; render(); } });
-const drop = document.getElementById("drop");
+$("file").addEventListener("change", async e => { for (const f of e.target.files) await loadFile(f); e.target.value = ""; });
+$("forget").addEventListener("click", () => {
+  if (confirm("Remove the loaded files from this browser? Your topic changes, styles and typed-in numbers are kept.")) { store.del("csv"); store.del("xhs"); data = { ig: null, xhs: null }; render(); }
+});
+const drop = $("drop");
 ["dragover", "dragenter"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(ev => document.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
-document.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if (f) f.text().then(loadCsvText); });
-
+document.addEventListener("drop", async e => { for (const f of e.dataTransfer.files) await loadFile(f); });
 let resizeT;
-addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (posts.length) { renderTimeline(); renderTopics(); } }, 150); });
-const saved = store.get("csv", null);
-if (saved) loadCsvText(saved, false); else render();
+addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (vis().length) { if (plat !== "all") renderTimeline(); renderTopics(); } }, 150); });
+
+/* restore what this browser saved */
+const savedCsv = store.get("csv", null);
+if (savedCsv) data.ig = igPosts(savedCsv);
+const savedXhs = store.get("xhs", null);
+if (Array.isArray(savedXhs)) data.xhs = { user: "小红书", posts: savedXhs.map(p => ({ ...p })) };
+render();
 </script>
 </body>
 </html>
