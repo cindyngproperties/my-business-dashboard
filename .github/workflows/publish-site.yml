@@ -1,12 +1,10 @@
-# Optional: publish YOUR copy of the demo to GitHub Pages under your own account.
-# It only runs when you press "Run workflow" (Actions → Publish site). No secrets.
-# First: Settings → Pages → Build and deployment → Source: GitHub Actions.
-# Your business name is a repository variable (Settings → Secrets and variables → Actions →
-# Variables): BUSINESS_NAME. Optional; change it, then run this again. Never put a key here.
-# The built page contains no business records: each visitor opens their own Excel.
+# Publishes index.html to GitHub Pages on every push to main (or when you press "Run workflow").
+# The page contains no Instagram data: each visitor loads their own Meta export in their browser.
 name: Publish site
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -23,18 +21,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run check
-        env:
-          BUSINESS_NAME: ${{ vars.BUSINESS_NAME }}
+      - name: Collect the page
+        run: |
+          mkdir _site
+          cp index.html _site/
+          touch _site/.nojekyll
+      - name: Refuse to publish data files
+        run: |
+          if git ls-files | grep -iE '\.(csv|xlsx?)$'; then echo "A data file is in the repository. Remove it before publishing."; exit 1; fi
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist/site
+          path: _site
   deploy:
     needs: build
     runs-on: ubuntu-latest
